@@ -24,29 +24,34 @@ Key features:
 ## Development Commands
 
 ```bash
-# Set up virtual environment (recommended)
+# Quick install (makes 'bible' command available globally)
+./install.sh
+
+# Development setup
+make dev              # Set up development environment
+make install          # Install globally
+make uninstall        # Remove global installation
+make test             # Run tests
+make clean            # Clean build artifacts
+
+# Manual setup
 python -m venv venv
 source venv/bin/activate  # Linux/Mac
-# venv\Scripts\activate   # Windows
-
-# Install dependencies
 pip install -r requirements.txt
 
-# Install in development mode
-pip install -e .
-
 # Run the application
-python main.py "John 3:16"
-python main.py --help
-python main.py --list-translations
+bible "John 3:16"                    # If installed globally
+python main.py "John 3:16"           # If running locally
+bible --help
+bible --list-translations
 
 # Run tests
 python -m unittest tests.test_bible_cli -v
 
 # Test CLI functionality
-python main.py "John 3:16" -t esv --format json
-python main.py "psalm 23" --format plain | wc -w
-python main.py "genesis 1:1" --hebrew
+bible "John 3:16" -t esv --format json
+bible "psalm 23" --format plain | wc -w
+bible "genesis 1:1" --hebrew
 ```
 
 ## API Integration

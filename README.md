@@ -13,16 +13,47 @@ A powerful command-line tool for retrieving Bible passages in multiple translati
 
 ## Installation
 
+### Quick Install (Recommended)
+
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/bible-cli.git
+git clone https://github.com/voidfemme/bible-cli.git
 cd bible-cli
 
-# Install dependencies
-pip install -r requirements.txt
+# Run the installation script
+./install.sh
+```
 
-# Install the CLI tool
-pip install -e .
+This will install the `bible` command globally, making it available from anywhere in your terminal.
+
+### Alternative Installation Methods
+
+#### Using Make
+```bash
+make install          # Install globally
+make dev              # Development setup
+make help             # See all options
+```
+
+#### Using pip (Development)
+```bash
+pip install -e .      # Install in development mode
+```
+
+#### Manual Setup
+```bash
+python -m venv venv
+source venv/bin/activate  # Linux/Mac
+pip install -r requirements.txt
+python main.py "John 3:16"  # Run directly
+```
+
+### Uninstallation
+
+```bash
+./uninstall.sh        # Remove global installation
+# OR
+make uninstall
 ```
 
 ## Usage
