@@ -12,14 +12,17 @@ Key features:
 - Multiple output formats (plain, JSON, CSV, TSV, verse-per-line)
 - Pipeline-friendly design for bash integration
 - Comprehensive reference parsing with abbreviation support
+- AI-powered semantic search using sentence transformers
 
 ## Project Structure
 
 - `src/bible_cli.py` - Main CLI application with Click framework
+- `src/semantic_search.py` - AI-powered semantic search functionality
 - `main.py` - Entry point for the application
 - `tests/test_bible_cli.py` - Unit tests for core functionality
+- `tests/test_semantic_search.py` - Tests for semantic search
 - `setup.py` - Package installation configuration
-- `requirements.txt` - Python dependencies (requests, click, rich)
+- `requirements.txt` - Python dependencies (requests, click, rich, sentence-transformers)
 
 ## Development Commands
 
@@ -89,9 +92,15 @@ bible "John 3:16" --format json      # JSON output
 bible "John 3:16" -q                 # Plain text (quiet)
 bible "Matthew 5:3-12" --format csv  # CSV format
 
+# Semantic search (AI-powered)
+bible --init-search                  # Initialize search corpus (one-time)
+bible "love your enemies" --search   # Find verses by meaning
+bible "faith and works" --search --format json
+
 # Pipeline integration
 bible "Psalm 23" -q | wc -w          # Count words
 bible "John 3:16" --format json | jq '.verses[].text'
+bible "peace" --search --format json | jq -r '.[] | .reference + ": " + .text'
 ```
 
 ## Testing

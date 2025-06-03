@@ -14,6 +14,13 @@ from typing import Optional, Dict, List, Union
 from rich.console import Console
 from rich.text import Text
 
+# Import semantic search (optional dependency)
+try:
+    from .semantic_search import BibleSemanticSearch, format_search_results
+    SEMANTIC_SEARCH_AVAILABLE = True
+except ImportError:
+    SEMANTIC_SEARCH_AVAILABLE = False
+
 console = Console()
 
 AVAILABLE_TRANSLATIONS = {
@@ -250,7 +257,16 @@ def format_output(data: Dict, format_type: str, reference: str, translation: str
               help='Use Hebrew text (WLC)')
 @click.option('--no-color', is_flag=True, 
               help='Disable colored output')
-def main(reference, translation, output_format, list_translations, quiet, greek, hebrew, no_color):
+@click.option('--search', 'semantic_search', is_flag=True,
+              help='Perform semantic search instead of reference lookup')
+@click.option('--init-search', is_flag=True,
+              help='Initialize semantic search corpus (required for first use)')
+@click.option('--search-limit', default=10, type=int,
+              help='Number of search results to return (default: 10)')
+@click.option('--min-score', default=0.3, type=float,
+              help='Minimum similarity score for search results (default: 0.3)')
+def main(reference, translation, output_format, list_translations, quiet, greek, hebrew, no_color, 
+         semantic_search, init_search, search_limit, min_score):
     """
     Bible CLI - Retrieve Bible passages in multiple translations.
     
@@ -266,6 +282,12 @@ def main(reference, translation, output_format, list_translations, quiet, greek,
     bible "psalm 23" --format json | jq '.verses[].text'
     bible "gen 1:1" --hebrew
     bible "mat 5:3-12" --format plain | wc -w
+    
+    Semantic Search Examples:
+    bible --init-search  # Initialize search corpus (first time only)
+    bible "love your enemies" --search
+    bible "faith without works" --search --search-limit 5
+    bible "comfort in times of trouble" --search --format json
     """
     
     # Initialize console first
@@ -278,6 +300,50 @@ def main(reference, translation, output_format, list_translations, quiet, greek,
         console.print("\n[bold]Available Translations:[/bold]")
         for code, name in AVAILABLE_TRANSLATIONS.items():
             console.print(f"  [cyan]{code:10}[/cyan] {name}")
+        return
+    
+    # Handle semantic search initialization
+    if init_search:
+        if not SEMANTIC_SEARCH_AVAILABLE:
+            console.print("[red]Semantic search not available. Install with: pip install sentence-transformers torch[/red]", file=sys.stderr)
+            sys.exit(1)
+        
+        search_engine = BibleSemanticSearch()
+        search_engine.initialize(force_rebuild=True, translation=translation)
+        console.print("[green]✅ Semantic search corpus initialized![/green]")
+        return
+    
+    # Handle semantic search
+    if semantic_search:
+        if not SEMANTIC_SEARCH_AVAILABLE:
+            console.print("[red]Semantic search not available. Install with: pip install sentence-transformers torch[/red]", file=sys.stderr)
+            sys.exit(1)
+        
+        if not reference:
+            console.print("[red]Error: Search query required for semantic search.[/red]", file=sys.stderr)
+            console.print("Try 'bible \"love your enemies\" --search'", file=sys.stderr)
+            sys.exit(1)
+        
+        search_engine = BibleSemanticSearch()
+        try:
+            search_engine.initialize(translation=translation)
+        except FileNotFoundError:
+            console.print("[red]Semantic search corpus not found. Run 'bible --init-search' first.[/red]", file=sys.stderr)
+            sys.exit(1)
+        
+        results = search_engine.search(reference, top_k=search_limit, min_score=min_score)
+        
+        if not results:
+            console.print(f"[yellow]No verses found for query: '{reference}'[/yellow]")
+            console.print("Try lowering --min-score or using different search terms.")
+            sys.exit(1)
+        
+        output = format_search_results(results, output_format)
+        
+        if output_format == 'pretty' and not no_color:
+            console.print(output)
+        else:
+            print(output)
         return
     
     if not reference:

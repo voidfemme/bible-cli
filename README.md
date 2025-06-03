@@ -10,6 +10,7 @@ A powerful command-line tool for retrieving Bible passages in multiple translati
 - **Pipeline Friendly**: Designed to work seamlessly with other bash utilities
 - **Reference Parsing**: Smart parsing of various reference formats
 - **Unicode Support**: Full support for Greek and Hebrew characters
+- **Semantic Search**: AI-powered search to find verses by meaning, not just keywords
 
 ## Installation
 
@@ -106,6 +107,32 @@ bible "Psalm 23" --format csv
 bible "John 3:16" -q
 ```
 
+### Semantic Search (AI-Powered)
+
+First, initialize the search corpus (one-time setup):
+```bash
+# Initialize semantic search (downloads ~30MB of verses and AI model)
+bible --init-search
+```
+
+Then search by meaning instead of exact words:
+```bash
+# Find verses about loving enemies
+bible "love your enemies" --search
+
+# Find verses about faith and works
+bible "faith without works" --search --search-limit 5
+
+# Find comfort verses
+bible "comfort in times of trouble" --search
+
+# Search with custom similarity threshold
+bible "forgiveness" --search --min-score 0.4
+
+# Get search results as JSON
+bible "hope in difficult times" --search --format json
+```
+
 ### Pipeline Integration
 
 ```bash
@@ -117,6 +144,9 @@ bible "1 Corinthians 13" -q | grep -i love
 
 # Process with jq
 bible "John 3:16" --format json | jq '.verses[].text'
+
+# Semantic search with jq processing
+bible "peace" --search --format json | jq -r '.[] | "\(.reference): \(.text)"'
 
 # Get multiple passages
 echo -e "John 3:16\nPsalm 23:1\nGenesis 1:1" | while read ref; do bible "$ref" -q; done
@@ -182,6 +212,10 @@ Options:
   --greek                    Use Greek text (SBLGNT)
   --hebrew                   Use Hebrew text (WLC)
   --no-color                 Disable colored output
+  --search                   Perform semantic search instead of reference lookup
+  --init-search              Initialize semantic search corpus (required for first use)
+  --search-limit INTEGER     Number of search results to return (default: 10)
+  --min-score FLOAT          Minimum similarity score for search results (default: 0.3)
   --help                     Show this message and exit.
 ```
 
