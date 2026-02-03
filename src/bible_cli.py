@@ -135,6 +135,12 @@ def normalize_reference(reference: str) -> str:
 def fetch_passage(reference: str, translation: str = 'kjv') -> Optional[Dict]:
     """Fetch Bible passage from API."""
     try:
+        # Verify translation support
+        if translation not in AVAILABLE_TRANSLATIONS:
+            console.print("[red]Translation not recognized.[/red]")
+            console.print("Try 'bible --list-translations' for a list of supported translations.")
+            sys.exit(1)
+
         # Try bible-api.com first (supports many translations)
         if translation.lower() in ['kjv', 'bbe', 'asv', 'basicenglish', 'darby', 'douayrheims', 'webster', 'weymouth', 'ylt']:
             url = f"https://bible-api.com/{reference}"
@@ -365,7 +371,7 @@ def main(reference, translation, output_format, list_translations, quiet, greek,
     data = fetch_passage(reference, translation)
     
     if not data:
-        console.print(f"[red]Could not retrieve passage: {reference}[/red]")
+        console.print(f"[red]Could not retrieve passage: {reference} in {AVAILABLE_TRANSLATIONS[translation]} [/red]")
         sys.exit(1)
     
     # Format and output
