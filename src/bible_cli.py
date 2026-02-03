@@ -21,7 +21,7 @@ try:
 except ImportError:
     SEMANTIC_SEARCH_AVAILABLE = False
 
-console = Console()
+console = Console(file=sys.stderr)
 
 AVAILABLE_TRANSLATIONS = {
     # English translations
@@ -135,6 +135,12 @@ def normalize_reference(reference: str) -> str:
 def fetch_passage(reference: str, translation: str = 'kjv') -> Optional[Dict]:
     """Fetch Bible passage from API."""
     try:
+        # Verify translation support
+        if translation not in AVAILABLE_TRANSLATIONS:
+            console.print("[red]Translation not recognized.[/red]")
+            console.print("Try 'bible --list-translations' for a list of supported translations.")
+            sys.exit(1)
+
         # Try bible-api.com first (supports many translations)
         if translation.lower() in ['kjv', 'bbe', 'asv', 'basicenglish', 'darby', 'douayrheims', 'webster', 'weymouth', 'ylt']:
             url = f"https://bible-api.com/{reference}"
@@ -174,7 +180,7 @@ def fetch_passage(reference: str, translation: str = 'kjv') -> Optional[Dict]:
         return None
         
     except requests.RequestException as e:
-        console.print(f"[red]Error fetching passage: {e}[/red]", file=sys.stderr)
+        console.print(f"[red]Error fetching passage: {e}[/red]")
         return None
 
 def format_output(data: Dict, format_type: str, reference: str, translation: str) -> str:
@@ -305,7 +311,7 @@ def main(reference, translation, output_format, list_translations, quiet, greek,
     # Handle semantic search initialization
     if init_search:
         if not SEMANTIC_SEARCH_AVAILABLE:
-            console.print("[red]Semantic search not available. Install with: pip install sentence-transformers torch[/red]", file=sys.stderr)
+            console.print("[red]Semantic search not available. Install with: pip install sentence-transformers torch[/red]")
             sys.exit(1)
         
         search_engine = BibleSemanticSearch()
@@ -316,19 +322,19 @@ def main(reference, translation, output_format, list_translations, quiet, greek,
     # Handle semantic search
     if semantic_search:
         if not SEMANTIC_SEARCH_AVAILABLE:
-            console.print("[red]Semantic search not available. Install with: pip install sentence-transformers torch[/red]", file=sys.stderr)
+            console.print("[red]Semantic search not available. Install with: pip install sentence-transformers torch[/red]")
             sys.exit(1)
         
         if not reference:
-            console.print("[red]Error: Search query required for semantic search.[/red]", file=sys.stderr)
-            console.print("Try 'bible \"love your enemies\" --search'", file=sys.stderr)
+            console.print("[red]Error: Search query required for semantic search.[/red]")
+            console.print("Try 'bible \"love your enemies\" --search'")
             sys.exit(1)
         
         search_engine = BibleSemanticSearch()
         try:
             search_engine.initialize(translation=translation)
         except FileNotFoundError:
-            console.print("[red]Semantic search corpus not found. Run 'bible --init-search' first.[/red]", file=sys.stderr)
+            console.print("[red]Semantic search corpus not found. Run 'bible --init-search' first.[/red]")
             sys.exit(1)
         
         results = search_engine.search(reference, top_k=search_limit, min_score=min_score)
@@ -347,8 +353,8 @@ def main(reference, translation, output_format, list_translations, quiet, greek,
         return
     
     if not reference:
-        console.print("[red]Error: Missing argument 'REFERENCE'.[/red]", file=sys.stderr)
-        console.print("Try 'bible --help' for help.", file=sys.stderr)
+        console.print("[red]Error: Missing argument 'REFERENCE'.[/red]")
+        console.print("Try 'bible --help' for help.")
         sys.exit(1)
     
     # Handle special translation flags
@@ -365,7 +371,7 @@ def main(reference, translation, output_format, list_translations, quiet, greek,
     data = fetch_passage(reference, translation)
     
     if not data:
-        console.print(f"[red]Could not retrieve passage: {reference}[/red]", file=sys.stderr)
+        console.print(f"[red]Could not retrieve passage: {reference} in {AVAILABLE_TRANSLATIONS[translation]} [/red]")
         sys.exit(1)
     
     # Format and output
